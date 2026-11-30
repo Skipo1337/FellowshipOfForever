@@ -48,6 +48,25 @@ function ns.IsEnabled(key)
     return not database or not database.options or database.options[key] ~= false
 end
 
+function ns.GetMinimapAngle()
+    local options = database and database.options
+    local angle = type(options) == "table" and options.minimapAngle
+    if type(angle) ~= "number" or angle ~= angle or angle == math.huge or angle == -math.huge then
+        return 45
+    end
+    return angle % 360
+end
+
+function ns.SetMinimapAngle(angle)
+    if not database or type(angle) ~= "number" or angle ~= angle
+        or angle == math.huge or angle == -math.huge then
+        return false
+    end
+    database.options = type(database.options) == "table" and database.options or {}
+    database.options.minimapAngle = angle % 360
+    return true
+end
+
 local function dungeonKey(state)
     if state.instanceID and state.difficulty then
         return state.instanceID .. ":" .. state.difficulty

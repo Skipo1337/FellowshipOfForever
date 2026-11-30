@@ -31,5 +31,9 @@ arg={${JSON.stringify(directory)},${JSON.stringify(flag)}}\n`;
     }
 }
 
-await check('FellowshipOfForever', '1.0.0-beta.3', 'completion', 'journal-smoke.lua');
-await check('FellowshipOfForever', '1.0.0-beta.3', 'completion', 'completion.lua');
+await check('FellowshipOfForever', '1.0.0-beta.4', 'completion', 'journal-smoke.lua');
+await check('FellowshipOfForever', '1.0.0-beta.4', 'completion', 'completion.lua');
+await check('releases/1.0.0-beta.4/FellowshipOfForever', '1.0.0-beta.4',
+    'completion', 'journal-smoke.lua');
+await check('releases/1.0.0-beta.4/FellowshipOfForever', '1.0.0-beta.4',
+    'completion', 'completion.lua');

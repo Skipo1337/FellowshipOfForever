@@ -30,7 +30,7 @@ local function playerDetails(guid, player)
     local total, openWorld = ns.GetGroupTime(guid)
     local stats = ns.GetRunStatistics(guid, ns.GetDatabase().runs)
     local lines = {
-        UI.ClassColorText(player.name, player.class),
+        UI.FactionIconText(UI.ClassColorText(player.name, player.class), player.faction),
         L.details:format(className(player.class or L.unknown), player.level or L.unknown),
         "",
     }
@@ -72,7 +72,8 @@ local function runDetails(run)
     for _, entry in ipairs(members) do
         local member = entry.value
         lines[#lines + 1] = ""
-        lines[#lines + 1] = L.memberDetails:format(UI.ClassColorText(member.name, member.class),
+        lines[#lines + 1] = L.memberDetails:format(
+            UI.FactionIconText(UI.ClassColorText(member.name, member.class), member.faction),
             className(member.class or L.unknown), member.level or L.unknown,
             L.roleNames[member.role] or L.unknown)
         if member.deathSeconds and member.deathSeconds > 0 then
@@ -97,7 +98,8 @@ local function groupDetails(group)
                 math.max(0, (latest.endedAt or latest.startedAt) - latest.startedAt)))
             local names = {}
             for _, member in pairs(latest.members) do
-                names[#names + 1] = UI.ClassColorText(member.name, member.class)
+                names[#names + 1] = UI.FactionIconText(
+                    UI.ClassColorText(member.name, member.class), member.faction)
             end
             table.sort(names)
             if #names > 0 then lines[#lines + 1] = L.participants:format(table.concat(names, ", ")) end
@@ -107,7 +109,8 @@ local function groupDetails(group)
     local member = group and group.members[selected]
     if member then
         lines[#lines + 1] = ""
-        lines[#lines + 1] = UI.ClassColorText(member.name, member.class)
+        lines[#lines + 1] = UI.FactionIconText(
+            UI.ClassColorText(member.name, member.class), member.faction)
         lines[#lines + 1] = L.inSession:format(ns.FormatDuration(member.seconds))
         lines[#lines + 1] = L.shared:format(ns.FormatDuration(member.seconds), ns.FormatDuration(member.openWorldSeconds))
         if member.deathSeconds and member.deathSeconds > 0 then
@@ -162,7 +165,7 @@ local function showSelection(db)
         local names = {}
         for guid, member in pairs(run.members) do
             names[#names + 1] = { key = guid, label = UI.ClassColorText(member.name, member.class),
-                name = member.name, class = member.class }
+                name = member.name, class = member.class, faction = member.faction }
         end
         table.sort(names, function(a, b) return a.key < b.key end)
         frame.participant.entries = names
@@ -171,7 +174,8 @@ local function showSelection(db)
         frame.participant.runID, frame.participant.index = run.id, index
         local selectedParticipant = names[index]
         frame.participant:SetClass(selectedParticipant and selectedParticipant.class)
-        frame.participant:SetText(selectedParticipant and selectedParticipant.name or L.noEntries)
+        frame.participant:SetText(selectedParticipant
+            and UI.FactionIconText(selectedParticipant.name, selectedParticipant.faction) or L.noEntries)
     end
     for i, control in ipairs(frame.tags) do
         control:SetShown(player ~= nil and player ~= false)
@@ -227,6 +231,7 @@ function ns.RefreshOverview()
     for key, control in pairs(frame.tabs) do
         local label = L[key == "players" and "names" or key == "runs" and "history"
             or key == "help" and "helpTab" or key]
+        control:SetActive(tab == key)
         control:SetText((tab == key and "|cffffd18a" or "") .. label .. (tab == key and "|r" or ""))
     end
     local entries, valid = {}, true
@@ -235,7 +240,9 @@ function ns.RefreshOverview()
         filter, valid = readFilters()
         if valid then
             entries = ns.FindPlayers(filter)
-            for _, entry in ipairs(entries) do entry.class = entry.player.class end
+            for _, entry in ipairs(entries) do
+                entry.class, entry.faction = entry.player.class, entry.player.faction
+            end
         end
     elseif tab == "runs" then
         if db.activeRun and not historyGUID then
@@ -248,7 +255,9 @@ function ns.RefreshOverview()
         local group = db.activeGroupSession
         for guid in pairs(group and group.roster or {}) do
             local member = group.members[guid]
-            entries[#entries + 1] = { key = guid, label = member.name, class = member.class }
+            entries[#entries + 1] = {
+                key = guid, label = member.name, class = member.class, faction = member.faction,
+            }
         end
         table.sort(entries, function(a, b) return a.label == b.label and a.key < b.key or a.label < b.label end)
     end
@@ -267,8 +276,8 @@ function ns.RefreshOverview()
         if entry then
             row.key = entry.key
             row:SetClass(entry.class)
-            row:SetText((entry.key == selected and "|cffffd18a› " or "")
-                .. entry.label .. (entry.key == selected and "|r" or ""))
+            row:SetActive(entry.key == selected)
+            row:SetText(UI.FactionIconText(entry.label, entry.faction))
         end
     end
     frame.filterPanel:SetShown(tab == "players")
@@ -409,8 +418,12 @@ buildFrame = function()
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     UI.Close(frame)
-    UI.Title(frame, 18, 15, 850, "Fellowship of Forever")
-    frame.summary = UI.Text(frame, 18, 43, 1020, "")
+    frame.headerAccent = UI.Panel(frame, 3, 37)
+    frame.headerAccent:SetPoint("TOPLEFT", 18, -13)
+    frame.headerAccent:SetBackdropColor(0.82, 0.63, 0.30, 1)
+    frame.headerAccent:SetBackdropBorderColor(0.82, 0.63, 0.30, 1)
+    UI.Title(frame, 30, 15, 850, "Fellowship of Forever")
+    frame.summary = UI.Text(frame, 30, 43, 1008, "")
     frame.tabs = {}
     for i, key in ipairs({ "players", "runs", "group", "settings", "help" }) do
         frame.tabs[key] = UI.Button(frame, 18 + (i - 1) * 118, 68, 110,
@@ -512,7 +525,7 @@ buildFrame = function()
         control.index = control.index % #control.entries + 1
         local entry = control.entries[control.index]
         control:SetClass(entry.class)
-        control:SetText(entry.name)
+        control:SetText(UI.FactionIconText(entry.name, entry.faction))
     end)
     frame.openParticipant = UI.Button(frame, 800, 524, 239, L.openProfile, function()
         local entry = frame.participant.entries[frame.participant.index]
@@ -610,18 +623,88 @@ function ns.ShowPendingSummary()
     summaryPopup:Show()
 end
 
+local function setMinimapButtonPosition(angle)
+    local radius = math.min(Minimap:GetWidth(), Minimap:GetHeight()) / 2 + 5
+    local radians = math.rad(angle)
+    minimapButton:ClearAllPoints()
+    minimapButton:SetPoint("CENTER", Minimap, "CENTER",
+        math.cos(radians) * radius, math.sin(radians) * radius)
+end
+
+local function minimapAngleFromCursor(cursorX, cursorY)
+    local scale = UIParent:GetEffectiveScale()
+    local centerX, centerY = Minimap:GetCenter()
+    local x, y = cursorX / scale - centerX, cursorY / scale - centerY
+    if x == 0 and y == 0 then return end
+    return math.deg(math.atan2(y, x))
+end
+
+local function moveMinimapButtonFromCursor(save)
+    local angle = minimapAngleFromCursor(GetCursorPosition())
+    if not angle then return false end
+    if save and not ns.SetMinimapAngle(angle) then
+        ns.Notify(ns.L.databaseUnavailable)
+        return false
+    end
+    setMinimapButtonPosition(angle)
+    return true
+end
+
+local function updateMinimapButtonDrag(self)
+    if not self.pressX then return end
+    local cursorX, cursorY = GetCursorPosition()
+    local deltaX, deltaY = cursorX - self.pressX, cursorY - self.pressY
+    if not self.dragging and deltaX * deltaX + deltaY * deltaY >= 64 then
+        self.dragging = true
+    end
+    if self.dragging then moveMinimapButtonFromCursor(false) end
+end
+
+local function finishMinimapButtonDrag(self)
+    if not self.pressX then return end
+    updateMinimapButtonDrag(self)
+    if self.dragging then
+        if not moveMinimapButtonFromCursor(true) then
+            setMinimapButtonPosition(ns.GetMinimapAngle())
+        end
+        self.moved = true
+    end
+    self.pressX, self.pressY, self.dragging = nil, nil, false
+end
+
 function ns.RefreshMinimapButton()
     if not Minimap then return end
     if not minimapButton then
         minimapButton = CreateFrame("Button", nil, Minimap)
         minimapButton:SetSize(36, 36)
-        minimapButton:SetPoint("TOPRIGHT", Minimap, "TOPRIGHT", -4, -4)
+        setMinimapButtonPosition(ns.GetMinimapAngle())
+        minimapButton:EnableMouse(true)
         if minimapButton.SetNormalTexture then
             minimapButton:SetNormalTexture("Interface\\AddOns\\FellowshipOfForever\\Media\\FoFIcon.tga")
             minimapButton:SetPushedTexture("Interface\\AddOns\\FellowshipOfForever\\Media\\FoFIcon.tga")
             minimapButton:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
         end
-        minimapButton:SetScript("OnClick", ns.ToggleOverview)
+        minimapButton:SetScript("OnMouseDown", function(self, button)
+            if button == "LeftButton" then
+                self.pressX, self.pressY = GetCursorPosition()
+                self.moved = false
+            end
+        end)
+        minimapButton:SetScript("OnUpdate", function(self)
+            if not self.pressX then return end
+            if IsMouseButtonDown("LeftButton") then
+                updateMinimapButtonDrag(self)
+            else
+                finishMinimapButtonDrag(self)
+            end
+        end)
+        minimapButton:SetScript("OnMouseUp", function(self, button)
+            if button == "LeftButton" then finishMinimapButtonDrag(self) end
+        end)
+        minimapButton:SetScript("OnClick", function(self)
+            if self.moved then return end
+            ns.ToggleOverview()
+        end)
         minimapButton:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:SetText("Fellowship of Forever", 1, 0.82, 0.35)

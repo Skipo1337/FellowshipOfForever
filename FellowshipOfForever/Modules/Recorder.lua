@@ -42,6 +42,7 @@ local function touchPlayer(db, guid, unit, now)
     end
     player.name = unit.name or player.name
     player.class = unit.class or player.class
+    player.faction = unit.faction or player.faction
     player.level = unit.level or player.level
     player.lastSeen = now
     if unit.role and not player.roleManual then player.role = unit.role end
@@ -77,6 +78,7 @@ local function remember(db, record, state)
         db.players[guid].firstGroupedAt = db.players[guid].firstGroupedAt or state.now
         local member = record.members[guid] or { seconds = 0, openWorldSeconds = 0 }
         member.name, member.class, member.level = unit.name, unit.class, unit.level
+        member.faction = unit.faction or member.faction
         member.role = unit.role or member.role
         record.members[guid], record.roster[guid] = member, true
     end

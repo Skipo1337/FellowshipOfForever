@@ -22,18 +22,28 @@ end
 
 function ns.ReadUnitPlayer(unit)
     local guid = ns.ReadPlayerGUID(unit)
-    local name, realm = UnitName(unit)
+    local name = UnitName(unit)
     name = safe(name, "string")
-    realm = safe(realm, "string")
+    local displayName = GetUnitName and safe(GetUnitName(unit), "string")
     if UnitFullName then
-        local fullName, fullRealm = UnitFullName(unit)
-        if safe(fullName, "string") then name, realm = fullName, safe(fullRealm, "string") or realm end
-    elseif GetUnitName then
-        local displayName = safe(GetUnitName(unit, true), "string")
-        if displayName and displayName:find(" ", 1, true) then name = displayName:gsub("%-.*$", "") end
+        -- Forever returns the surname as UnitFullName's second value.
+        local fullName, surname = UnitFullName(unit)
+        if safe(fullName, "string") then
+            name = fullName
+            surname = safe(surname, "string")
+            if surname and surname ~= "" and name:sub(-#surname) ~= surname then
+                name = name .. " " .. surname
+            end
+        end
+    end
+    if displayName and displayName:find(" ", 1, true)
+        and (not name or not name:find(" ", 1, true)) then
+        name = displayName
     end
     if not guid or not name or name == UNKNOWNOBJECT then return end
     local _, class = UnitClass(unit)
+    local faction = UnitFactionGroup and safe(UnitFactionGroup(unit), "string")
+    if faction ~= "Alliance" and faction ~= "Horde" then faction = nil end
     local level = safe(UnitLevel(unit), "number")
     local role = safe(UnitGroupRolesAssigned(unit), "string")
     local dead
@@ -42,7 +52,7 @@ function ns.ReadUnitPlayer(unit)
         dead = safe(UnitIsDeadOrGhost(unit), "boolean")
     end
     return guid, {
-        name = name, class = safe(class, "string"),
+        name = name, class = safe(class, "string"), faction = faction,
         level = level and level > 0 and level or nil,
         role = role ~= "NONE" and role or nil, dead = dead,
     }

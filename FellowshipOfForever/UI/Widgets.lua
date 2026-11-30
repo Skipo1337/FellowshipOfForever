@@ -10,6 +10,15 @@ function UI.ClassColorText(text, class)
     return text or ""
 end
 
+local factionIcons = {
+    Alliance = "|TInterface\\TargetingFrame\\UI-PVP-Alliance:14:14|t ",
+    Horde = "|TInterface\\TargetingFrame\\UI-PVP-Horde:14:14|t ",
+}
+
+function UI.FactionIconText(text, faction)
+    return (factionIcons[faction] or "") .. (text or "")
+end
+
 function UI.Panel(parent, width, height)
     local widget = CreateFrame("Frame", nil, parent or UIParent, "BackdropTemplate")
     widget:SetSize(width, height)
@@ -17,8 +26,8 @@ function UI.Panel(parent, width, height)
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
     })
-    widget:SetBackdropColor(0.025, 0.03, 0.035, 0.97)
-    widget:SetBackdropBorderColor(0.34, 0.24, 0.10, 1)
+    widget:SetBackdropColor(0.025, 0.032, 0.045, 0.98)
+    widget:SetBackdropBorderColor(0.30, 0.25, 0.16, 1)
     widget:EnableMouse(true)
     return widget
 end
@@ -33,21 +42,37 @@ function UI.Text(parent, x, y, width, value, font)
 end
 
 function UI.Title(parent, x, y, width, value)
-    local label = UI.Text(parent, x, y, width, "|cffffd18a" .. value .. "|r", "GameFontNormalLarge")
+    local label = UI.Text(parent, x, y, width, "|cfff5d89a" .. value .. "|r", "GameFontNormalLarge")
     return label
+end
+
+local function setButtonStyle(widget)
+    if widget.active then
+        widget:SetBackdropColor(0.13, 0.105, 0.065, 1)
+        widget:SetBackdropBorderColor(0.82, 0.63, 0.30, 1)
+    elseif widget.checked then
+        widget:SetBackdropColor(0.07, 0.105, 0.085, 1)
+        widget:SetBackdropBorderColor(0.22, 0.58, 0.36, 1)
+    elseif widget.hovered then
+        widget:SetBackdropColor(math.min(widget.classR * 1.35 + 0.04, 1),
+            math.min(widget.classG * 1.35 + 0.04, 1), math.min(widget.classB * 1.35 + 0.04, 1), 1)
+        widget:SetBackdropBorderColor(0.68, 0.52, 0.25, 1)
+    else
+        widget:SetBackdropColor(widget.classR, widget.classG, widget.classB, 0.98)
+        widget:SetBackdropBorderColor(0.24, 0.27, 0.31, 1)
+    end
 end
 
 function UI.Button(parent, x, y, width, caption, click)
     local widget = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    widget.classR, widget.classG, widget.classB = 0.075, 0.085, 0.095
+    widget.classR, widget.classG, widget.classB = 0.055, 0.067, 0.082
     widget:SetSize(width, 25)
     widget:SetPoint("TOPLEFT", x, -y)
     widget:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
         edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1,
     })
-    widget:SetBackdropColor(0.075, 0.085, 0.095, 0.96)
-    widget:SetBackdropBorderColor(0.32, 0.25, 0.13, 1)
+    setButtonStyle(widget)
     local label = widget:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     label:SetPoint("CENTER")
     label:SetJustifyH("CENTER")
@@ -57,23 +82,26 @@ function UI.Button(parent, x, y, width, caption, click)
     end
     widget.GetText = function() return label:GetText() end
     widget:SetText(caption or "")
+    function widget:SetActive(active)
+        self.active = not not active
+        setButtonStyle(self)
+    end
     function widget:SetClass(class)
         local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         if color then
             self.classR, self.classG, self.classB = color.r * 0.34, color.g * 0.34, color.b * 0.34
         else
-            self.classR, self.classG, self.classB = 0.075, 0.085, 0.095
+            self.classR, self.classG, self.classB = 0.055, 0.067, 0.082
         end
-        self:SetBackdropColor(self.classR, self.classG, self.classB, 0.98)
+        setButtonStyle(self)
     end
     widget:SetScript("OnEnter", function()
-        widget:SetBackdropColor(math.min(widget.classR * 1.35 + 0.04, 1),
-            math.min(widget.classG * 1.35 + 0.04, 1), math.min(widget.classB * 1.35 + 0.04, 1), 1)
-        widget:SetBackdropBorderColor(0.72, 0.52, 0.22, 1)
+        widget.hovered = true
+        setButtonStyle(widget)
     end)
     widget:SetScript("OnLeave", function()
-        widget:SetBackdropColor(widget.classR, widget.classG, widget.classB, 0.98)
-        widget:SetBackdropBorderColor(0.32, 0.25, 0.13, 1)
+        widget.hovered = false
+        setButtonStyle(widget)
     end)
     widget:SetScript("OnClick", click)
     return widget
@@ -83,10 +111,9 @@ function UI.Toggle(parent, x, y, width, caption, click)
     local widget = UI.Button(parent, x, y, width, "", click)
     widget.caption = caption
     function widget:SetChecked(checked)
-        self.checked = checked
-        self:SetText((checked and "|cff5ad27a[X]|r  " or "|cff8a8f93[ ]|r  ") .. self.caption)
-        self:SetBackdropBorderColor(checked and 0.20 or 0.32, checked and 0.55 or 0.25,
-            checked and 0.32 or 0.13, 1)
+        self.checked = not not checked
+        self:SetText((self.checked and "|cff5ad27a[X]|r  " or "|cff8a8f93[ ]|r  ") .. self.caption)
+        setButtonStyle(self)
     end
     widget:SetChecked(false)
     return widget

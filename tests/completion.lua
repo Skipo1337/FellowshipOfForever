@@ -3,12 +3,19 @@ local noop = function() end
 local function widget(kind, name, parent)
     local w = {
         kind = kind, parent = parent, text = "", shown = true, scripts = {},
-        SetSize = noop, SetPoint = noop, SetFrameStrata = noop, SetBackdrop = noop,
-        SetBackdropColor = noop, SetBackdropBorderColor = noop, EnableMouse = noop,
-        SetMovable = noop, RegisterForDrag = noop, StartMoving = noop, StopMovingOrSizing = noop,
+        SetSize = noop, SetPoint = function(self, ...) self.point = { ... } end,
+        SetFrameStrata = noop, SetBackdrop = noop,
+        SetBackdropColor = function(self, ...) self.backdropColor = { ... } end,
+        SetBackdropBorderColor = function(self, ...) self.backdropBorderColor = { ... } end,
+        EnableMouse = noop,
+        SetMovable = noop, SetClampedToScreen = noop,
+        RegisterForDrag = function(self, ...) self.dragButtons = { ... } end,
+        StartMoving = function(self) self.moving = true end,
+        StopMovingOrSizing = function(self) self.moving = false end,
         SetWidth = noop, SetHeight = noop, SetJustifyH = noop, SetJustifyV = noop,
-        SetScale = noop, ClearAllPoints = noop,
+        SetScale = noop, ClearAllPoints = function(self) self.point = nil end,
         GetWidth = function() return 1280 end, GetHeight = function() return 720 end,
+        GetCenter = function() return 640, 360 end, GetEffectiveScale = function() return 1 end,
         SetAutoFocus = noop, SetFontObject = noop, SetMultiLine = noop,
         SetMaxLetters = function(self, value) self.limit = value end,
         SetScrollChild = function(self, child) self.scrollChild = child end,
@@ -38,14 +45,18 @@ end
 local playerA, playerB = "Player-Test-A", "Player-Test-B"
 local menuModifiers = {}
 local now = 1800000000
+local cursorX, cursorY = 700, 600
+local mouseDown = false
 local saved = { global = { schemaVersion = 1, nextRunID = 16, players = {
-    [playerA] = { name = "Anna", class = "PRIEST", level = 60, firstSeen = now - 86400, lastSeen = now,
+    [playerA] = { name = "Anna", class = "PRIEST", faction = "Horde",
+        level = 60, firstSeen = now - 86400, lastSeen = now,
         note = 'Good healer\n=SUM(1,2)\n"Hello"', tags = { knowsTactics = true } },
-    [playerB] = { name = "Bert", class = "WARRIOR", level = 60, firstSeen = now - 86400, lastSeen = now },
+    [playerB] = { name = "Bert", class = "WARRIOR", faction = "Horde",
+        level = 60, firstSeen = now - 86400, lastSeen = now },
 }, runs = {}, groupSessions = {
     { startedAt = now - 3600, endedAt = now, members = {
         [playerA] = { name = "Anna", seconds = 3600, openWorldSeconds = 1200 },
-        [playerB] = { name = "Bert", seconds = 1800, openWorldSeconds = 1200 },
+        [playerB] = { name = "Bert", faction = "Horde", seconds = 1800, openWorldSeconds = 1200 },
     } },
 } } }
 for id = 1, 15 do
@@ -65,6 +76,8 @@ env = setmetatable({
         WARRIOR = { r = 199 / 255, g = 156 / 255, b = 110 / 255 } },
     GetLocale = function() return "deDE" end, date = os.date, SlashCmdList = {}, print = noop,
     GetServerTime = function() return now end, GetInstanceInfo = function() return "Die Todesminen", "party", 1, nil, nil, nil, nil, 36 end,
+    GetCursorPosition = function() return cursorX, cursorY end,
+    IsMouseButtonDown = function(button) return button == "LeftButton" and mouseDown end,
     UnitGUID = function(unit)
         if unit == "player" then return "Player-Me" end
         if unit == "target" or unit == "party1" then return "Player-Target" end
@@ -74,7 +87,10 @@ env = setmetatable({
         if unit == "target" then return "Clara" end
         if unit == "player" then return "Thomas" end
     end,
-    UnitFullName = function(unit) if unit == "target" then return "Clara Müller" end end,
+    UnitFullName = function(unit) if unit == "target" then return "Clara", "Müller" end end,
+    UnitFactionGroup = function(unit)
+        if unit == "target" or unit == "party1" then return "Alliance", "Allianz" end
+    end,
     UnitClass = function(unit)
         if unit == "target" then return "Clara", "MAGE" end
         if unit == "player" then return "Thomas", "PALADIN" end
@@ -99,6 +115,39 @@ fire("ADDON_LOADED", "FellowshipOfForever")
 assert(env.SlashCmdList.FELLOWSHIPOFFOREVER)
 assert(menuModifiers.MENU_UNIT_TARGET and menuModifiers.MENU_UNIT_PARTY
     and menuModifiers.MENU_UNIT_ENEMY_PLAYER)
+local minimapButton
+for _, control in ipairs(widgets) do
+    if control.kind == "Button" and control.parent == env.Minimap then minimapButton = control end
+end
+assert(minimapButton and minimapButton.scripts.OnUpdate and minimapButton.scripts.OnMouseUp)
+assert(ns.GetMinimapAngle() == 45 and minimapButton.point[1] == "CENTER")
+local toggleCalls, originalToggle = 0, ns.ToggleOverview
+ns.ToggleOverview = function() toggleCalls = toggleCalls + 1 end
+cursorX, cursorY = 640, 360
+mouseDown = true
+minimapButton.scripts.OnMouseDown(minimapButton, "LeftButton")
+cursorY = 370
+minimapButton.scripts.OnUpdate(minimapButton)
+assert(minimapButton.dragging)
+cursorX, cursorY = 640, 500
+minimapButton.scripts.OnUpdate(minimapButton)
+mouseDown = false
+minimapButton.scripts.OnMouseUp(minimapButton, "LeftButton")
+assert(not minimapButton.dragging)
+assert(math.abs(ns.GetMinimapAngle() - 90) < 0.001)
+assert(math.abs(saved.global.options.minimapAngle - 90) < 0.001)
+assert(math.abs(minimapButton.point[4]) < 0.001 and math.abs(minimapButton.point[5] - 365) < 0.001)
+assert(ns.InitializeDatabase() and math.abs(ns.GetMinimapAngle() - 90) < 0.001)
+minimapButton.scripts.OnClick(minimapButton)
+assert(toggleCalls == 0)
+cursorX, cursorY = 640, 360
+mouseDown = true
+minimapButton.scripts.OnMouseDown(minimapButton, "LeftButton")
+mouseDown = false
+minimapButton.scripts.OnMouseUp(minimapButton, "LeftButton")
+minimapButton.scripts.OnClick(minimapButton)
+assert(toggleCalls == 1)
+ns.ToggleOverview = originalToggle
 local menuButtons = {}
 menuModifiers.MENU_UNIT_TARGET(nil, {
     CreateButton = function(_, caption, callback) menuButtons[#menuButtons + 1] = { caption, callback } end,
@@ -116,7 +165,25 @@ env.InCombatLockdown = function() return true end
 menuButtons[1][2]()
 env.InCombatLockdown = function() return false end
 assert(saved.global.players["Player-Target"].name == "Clara Müller")
-local function clean(text) return text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+assert(saved.global.players["Player-Target"].faction == "Alliance")
+local factionLookup = env.UnitFactionGroup
+env.UnitFactionGroup = function() return "Neutral", "Neutral" end
+local _, neutralFaction = ns.ReadUnitPlayer("target")
+assert(neutralFaction.faction == nil)
+env.UnitFactionGroup = factionLookup
+env.UnitFullName = function(unit)
+    if unit == "target" then return "Clara Müller", "Müller" end
+end
+local _, repeatedSurname = ns.ReadUnitPlayer("target")
+assert(repeatedSurname.name == "Clara Müller")
+env.UnitFullName = function(unit) if unit == "target" then return "Clara" end end
+env.GetUnitName = function(unit) if unit == "target" then return "Clara Müller" end end
+local _, displayName = ns.ReadUnitPlayer("target")
+assert(displayName.name == "Clara Müller")
+local function clean(text)
+    return text:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        :match("^%s*(.-)%s*$")
+end
 local function button(text)
     for _, w in ipairs(widgets) do
         if w.kind == "Button" and w:IsShown() and clean(w.text) == text then return w end
@@ -134,11 +201,19 @@ assert(saved.global.helpSeen and hasText("Was das Addon kann"))
 -- Real UI construction with synchronous text callbacks, then all profile history pages.
 click(ns.L.helpTab)
 assert(hasText("Was das Addon kann") and hasText("Nützliche Befehle"))
+local helpTab = button(ns.L.helpTab)
+assert(helpTab.active and helpTab.backdropBorderColor[1] > 0.8)
 click(ns.L.names)
+assert(button(ns.L.names).active and not helpTab.active)
+local targetRow = button("Clara Müller")
+assert(targetRow.text:find("UI-PVP-Alliance", 1, true))
+click("Clara Müller")
+assert(targetRow.active and not targetRow.text:find("›", 1, true))
 click(ns.L.sort .. ": " .. ns.L.sortNames.name)
 assert(hasText(ns.L.sort .. ": " .. ns.L.sortNames.runs))
 assert(ns.UI.ClassColorText("Anna", "PRIEST") == "|cffffffffAnna|r")
 assert(ns.UI.ClassColorText("Bert", "WARRIOR") == "|cffc79c6eBert|r")
+assert(ns.UI.FactionIconText("Neutral", "Neutral") == "Neutral")
 click("Anna")
 assert(hasText("Statistik aller gemeinsamen Runs"))
 assert(hasText("Anna"))
@@ -147,8 +222,9 @@ local annaButton
 for _, w in ipairs(widgets) do
     if w.kind == "Button" and w:IsShown() and clean(w.text):match("Anna$") then annaButton = w end
 end
-assert(annaButton and math.abs(annaButton.classR - 0.34) < 0.001
+assert(annaButton and annaButton.active and math.abs(annaButton.classR - 0.34) < 0.001
     and math.abs(annaButton.classG - 0.34) < 0.001)
+assert(annaButton.text:find("UI-PVP-Horde", 1, true))
 assert(hasText("HPS: 100.0") and hasText("Beobachtete Tode: 15"))
 local note
 for _, w in ipairs(widgets) do if w.kind == "EditBox" and w.limit == 4000 then note = w end end
