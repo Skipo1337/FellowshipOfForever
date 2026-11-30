@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag is on release branch
+        shell: bash
+        run: |
+          git fetch origin release
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/release
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install test dependencies
+        run: npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+
+      - name: Run tests
+        run: npm test --prefix tests
+
+      - name: Verify version and build addon ZIP
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -Fxq "## Version: $version" FellowshipOfForever/FellowshipOfForever.toc
+          zip -rq "FellowshipOfForever-$version.zip" FellowshipOfForever
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flags=(--verify-tag --generate-notes --title "Fellowship of Forever $version")
+          if [[ "$version" == *-beta.* || "$version" == *-rc.* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "FellowshipOfForever-$version.zip" "${flags[@]}"

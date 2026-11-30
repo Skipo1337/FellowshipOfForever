@@ -578,8 +578,22 @@ end
 function ns.RefreshMinimapButton()
     if not Minimap then return end
     if not minimapButton then
-        minimapButton = UI.Button(Minimap, 0, 0, 38, "FoF", ns.ToggleOverview)
-        minimapButton:SetHeight(22)
+        minimapButton = CreateFrame("Button", nil, Minimap)
+        minimapButton:SetSize(36, 36)
+        minimapButton:SetPoint("TOPRIGHT", Minimap, "TOPRIGHT", -4, -4)
+        if minimapButton.SetNormalTexture then
+            minimapButton:SetNormalTexture("Interface\\AddOns\\FellowshipOfForever\\Media\\FoFIcon.tga")
+            minimapButton:SetPushedTexture("Interface\\AddOns\\FellowshipOfForever\\Media\\FoFIcon.tga")
+            minimapButton:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
+        end
+        minimapButton:SetScript("OnClick", ns.ToggleOverview)
+        minimapButton:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+            GameTooltip:SetText("Fellowship of Forever", 1, 0.82, 0.35)
+            GameTooltip:AddLine(ns.L.minimapHint, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        minimapButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
     minimapButton:SetShown(ns.IsEnabled("minimap"))
 end
