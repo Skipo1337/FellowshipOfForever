@@ -37,6 +37,7 @@ local function playerDetails(guid, player)
     if stats.total == 0 and total == 0 then lines[#lines + 1] = L.seenOnly end
     append(lines, {
         L.seen:format(date(L.dateTimeFormat, player.firstSeen), date(L.dateTimeFormat, player.lastSeen)),
+        player.firstGroupedAt and L.firstGroup:format(date(L.dateTimeFormat, player.firstGroupedAt)) or L.firstGroup:format(L.unavailable),
         L.shared:format(ns.FormatDuration(total), ns.FormatDuration(openWorld)),
         L.runs:format(stats.total),
         ns.FormatRunStatistics(stats),
@@ -145,7 +146,10 @@ local function showSelection(db)
     frame.fullHistory:SetShown(hasPlayer)
     frame.watchEncounter:SetShown(hasPlayer)
     frame.watchGroup:SetShown(hasPlayer)
+    frame.playerRole:SetShown(hasPlayer)
     if player then
+        frame.playerRole:SetText(L.profileRole:format(player.role and L.roleNames[player.role] or L.unknown))
+        frame.playerRole:SetClass(player.class)
         frame.watchEncounter:SetChecked(ns.IsWatchedPlayer(selected, "encounter"))
         frame.watchGroup:SetChecked(ns.IsWatchedPlayer(selected, "group"))
     end
@@ -455,17 +459,26 @@ buildFrame = function()
     frame.help = UI.Scroll(frame, 18, 112, 1014, 520)
     frame.help:SetBody(L.helpBody, "help")
     frame.help:Hide()
-    frame.noteLabel = UI.Text(frame, 540, 451, 300, L.noteLabel, "GameFontNormal")
-    frame.note = UI.Note(frame, 546, 478, 480, 92, 4000)
+    frame.playerRole = UI.Button(frame, 540, 410, 329, L.profileRole:format(L.unknown), function()
+        local player = ns.GetDatabase().players[selected]
+        if not player then return end
+        local order = { false, "TANK", "HEALER", "DAMAGER" }
+        local index = 1
+        for i, role in ipairs(order) do if player.role == role then index = i end end
+        ns.SetPlayerRole(selected, order[index % #order + 1])
+        ns.RefreshOverview()
+    end)
+    frame.noteLabel = UI.Text(frame, 540, 478, 300, L.noteLabel, "GameFontNormal")
+    frame.note = UI.Note(frame, 546, 505, 480, 65, 4000)
     frame.saveNote = UI.Button(frame, 540, 589, 158, L.note, function()
         ns.Notify(ns.SaveNote(selected, frame.note.editor:GetText()) and L.noteSaved or L.noteFailed)
         frame.note.editor:ClearFocus()
     end)
-    frame.watchEncounter = UI.Toggle(frame, 710, 437, 329, L.watchEncounter, function()
+    frame.watchEncounter = UI.Toggle(frame, 540, 447, 244, L.watchEncounter, function()
         ns.ToggleWatch(selected, "encounter")
         ns.RefreshOverview()
     end)
-    frame.watchGroup = UI.Toggle(frame, 710, 469, 329, L.watchGroup, function()
+    frame.watchGroup = UI.Toggle(frame, 795, 447, 244, L.watchGroup, function()
         ns.ToggleWatch(selected, "group")
         ns.RefreshOverview()
     end)

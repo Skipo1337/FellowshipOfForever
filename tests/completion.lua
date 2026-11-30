@@ -74,6 +74,7 @@ env = setmetatable({
         if unit == "target" then return "Clara" end
         if unit == "player" then return "Thomas" end
     end,
+    UnitFullName = function(unit) if unit == "target" then return "Clara Müller" end end,
     UnitClass = function(unit)
         if unit == "target" then return "Clara", "MAGE" end
         if unit == "player" then return "Thomas", "PALADIN" end
@@ -114,7 +115,7 @@ assert(not saved.global.players["Player-Me"])
 env.InCombatLockdown = function() return true end
 menuButtons[1][2]()
 env.InCombatLockdown = function() return false end
-assert(saved.global.players["Player-Target"].name == "Clara")
+assert(saved.global.players["Player-Target"].name == "Clara Müller")
 local function clean(text) return text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
 local function button(text)
     for _, w in ipairs(widgets) do
@@ -279,13 +280,25 @@ ns.OpenPlayer = originalOpenPlayer
 ns.SetOption("openOnCapture", true)
 ns.OpenPlayer("Player-Target")
 local targetGUID = "Player-Target"
-assert(saved.global.players[targetGUID].name == "Clara")
+assert(saved.global.players[targetGUID].name == "Clara Müller")
 assert(events.PLAYER_TARGET_CHANGED and events.UPDATE_MOUSEOVER_UNIT and events.NAME_PLATE_UNIT_ADDED)
 assert(hasText(ns.L.seenOnly))
 assert(note:GetText() == "")
 click("[ ]  " .. ns.L.watchEncounter)
 assert(saved.global.players[targetGUID].watchEncounter)
 assert(not saved.global.players[targetGUID].watchGroup)
+assert(saved.global.players[targetGUID].level == 60)
+env.UnitLevel = function(unit) if unit == "target" or unit == "player" then return 61 end end
+assert(ns.RememberUnit("target"))
+assert(saved.global.players[targetGUID].level == 61)
+assert(ns.SetPlayerRole(targetGUID, "HEALER"))
+assert(ns.RememberUnit("target"))
+assert(saved.global.players[targetGUID].role == "HEALER" and saved.global.players[targetGUID].roleManual)
+local healerMatch = false
+for _, entry in ipairs(ns.FindPlayers({ role = "HEALER" })) do
+    if entry.key == targetGUID then healerMatch = true end
+end
+assert(healerMatch)
 local alerts = {}
 local originalAlert = ns.ShowPlayerAlert
 ns.ShowPlayerAlert = function(name, source) alerts[#alerts + 1] = { name = name, source = source } end

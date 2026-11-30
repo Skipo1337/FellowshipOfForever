@@ -139,6 +139,14 @@ function ns.SaveNote(guid, text)
     return true
 end
 
+function ns.SetPlayerRole(guid, role)
+    local player = database and database.players[guid]
+    if not player then return false end
+    player.role = role
+    player.roleManual = true
+    return true
+end
+
 function ns.SetRunResult(run, result)
     run.result = result
     run.resultSource = "manual"

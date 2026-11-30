@@ -64,7 +64,8 @@ function ns.FindPlayers(filter)
             local seconds = ns.GetGroupTime(guid)
             if player.name:lower():find(query, 1, true)
                 and (not filter.class or player.class == filter.class)
-                and ns.MatchesRunFilters(stats, filter.role, filter.minRuns or 0, filter.minSuccess)
+                and (not filter.role or stats.roles[filter.role] or player.role == filter.role)
+            and ns.MatchesRunFilters(stats, nil, filter.minRuns or 0, filter.minSuccess)
                 and seconds >= (filter.minHours or 0) * 3600
                 and (not filter.minTrust or (stats.trust and stats.trust >= filter.minTrust))
                 and (not filter.maxDeaths or (stats.deathRate and stats.deathRate <= filter.maxDeaths)) then

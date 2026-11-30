@@ -40,8 +40,11 @@ local function touchPlayer(db, guid, unit, now)
         player = { firstSeen = now }
         db.players[guid] = player
     end
-    player.name, player.class = unit.name, unit.class or player.class
-    player.level, player.lastSeen = unit.level or player.level, now
+    player.name = unit.name or player.name
+    player.class = unit.class or player.class
+    player.level = unit.level or player.level
+    player.lastSeen = now
+    if unit.role and not player.roleManual then player.role = unit.role end
 end
 
 function ns.RememberUnit(unit)
@@ -61,6 +64,7 @@ function ns.RememberGroup()
     for guid, player in pairs(state.members) do
         local existing = db.players[guid]
         touchPlayer(db, guid, player, state.now)
+        db.players[guid].firstGroupedAt = db.players[guid].firstGroupedAt or state.now
         if not existing then count = count + 1 end
     end
     return count
@@ -70,6 +74,7 @@ local function remember(db, record, state)
     record.roster = {}
     for guid, unit in pairs(state.members) do
         touchPlayer(db, guid, unit, state.now)
+        db.players[guid].firstGroupedAt = db.players[guid].firstGroupedAt or state.now
         local member = record.members[guid] or { seconds = 0, openWorldSeconds = 0 }
         member.name, member.class, member.level = unit.name, unit.class, unit.level
         member.role = unit.role or member.role

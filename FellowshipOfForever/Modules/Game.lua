@@ -22,7 +22,16 @@ end
 
 function ns.ReadUnitPlayer(unit)
     local guid = ns.ReadPlayerGUID(unit)
-    local name = safe(UnitName(unit), "string")
+    local name, realm = UnitName(unit)
+    name = safe(name, "string")
+    realm = safe(realm, "string")
+    if UnitFullName then
+        local fullName, fullRealm = UnitFullName(unit)
+        if safe(fullName, "string") then name, realm = fullName, safe(fullRealm, "string") or realm end
+    elseif GetUnitName then
+        local displayName = safe(GetUnitName(unit, true), "string")
+        if displayName and displayName:find(" ", 1, true) then name = displayName:gsub("%-.*$", "") end
+    end
     if not guid or not name or name == UNKNOWNOBJECT then return end
     local _, class = UnitClass(unit)
     local level = safe(UnitLevel(unit), "number")
