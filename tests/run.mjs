@@ -14,9 +14,10 @@ async function check(directory, version, flag, test) {
     try {
         const loaded = [];
         lua.ctx.readAddonFile = (name) => {
-            assert.ok(files.includes(name), 'Unexpected addon file: ' + name);
-            if (!loaded.includes(name)) loaded.push(name);
-            return fs.readFileSync(name, 'utf8');
+            const normalized = path.normalize(name.replaceAll('\\', path.sep));
+            assert.ok(files.includes(normalized), 'Unexpected addon file: ' + name);
+            if (!loaded.includes(normalized)) loaded.push(normalized);
+            return fs.readFileSync(normalized, 'utf8');
         };
         const setup = `assert(_VERSION=="Lua 5.1")
 function loadfile(name) return loadstring(readAddonFile(name), "@"..name) end
