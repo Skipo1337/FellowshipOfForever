@@ -9,7 +9,8 @@ process.chdir(root);
 async function check(directory, version, flag, test) {
     const toc = fs.readFileSync(path.join(directory, 'FellowshipOfForever.toc'), 'utf8').trim().split(/\r?\n/);
     assert.ok(toc.includes('## Interface: 16001') && toc.includes('## Version: ' + version));
-    const files = toc.filter(line => line && !line.startsWith('#')).map(file => path.join(directory, file));
+    const files = toc.filter(line => line && !line.startsWith('#'))
+        .map(file => path.normalize(path.join(directory, file).replaceAll('\\', path.sep)));
     const lua = await Lua.create();
     try {
         const loaded = [];
