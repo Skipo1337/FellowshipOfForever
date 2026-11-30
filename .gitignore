@@ -1,0 +1,31 @@
+# Installed test dependencies
+node_modules/
+
+# Local project notes and unpublished development material
+/*.md
+/preview/
+/releases/
+
+# Local game data, exports and backups
+WTF/
+SavedVariables/
+/FellowshipOfForever.lua
+/FellowshipOfForever.lua.bak
+/exports/
+/backups/
+
+# Local credentials and environment configuration
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini

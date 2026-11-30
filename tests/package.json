@@ -1,0 +1,11 @@
+{
+  "name": "fellowship-of-forever-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "wasmoon-lua5.1": "1.18.12"
+  }
+}

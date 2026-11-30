@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Fellowship of Forever
+## Notes: A personal journal for the players you group with.
+## Notes-deDE: Ein persönliches Logbuch für deine Mitspieler.
+## Version: 1.0.0-beta.1
+## SavedVariables: FellowshipOfForeverDB
+
+Locales.lua
+Core\Database.lua
+Modules\Recorder.lua
+Modules\Journal.lua
+Modules\Game.lua
+Core\Statistics.lua
+Core\DataTools.lua
+Modules\Meter.lua
+UI\Widgets.lua
+UI\MainFrame.lua
+UI\PlayerCard.lua
+Core\Init.lua
