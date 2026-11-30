@@ -84,8 +84,25 @@ end
 
 local function groupDetails(group)
     local mean, count, rate = ns.CompareDeaths(group, selected)
-    local lines = { group and L.groupAlready or L.noGroup,
-        mean and L.deathAverage:format(mean, count) or L.groupUnavailable }
+    local lines = { group and L.groupAlready or L.noGroup }
+    if not group then
+        local sessions = ns.GetDatabase().groupSessions
+        local latest = sessions[#sessions]
+        if latest then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = "|cffffd18a" .. L.lastGroup .. "|r"
+            lines[#lines + 1] = date(L.dateFormat, latest.startedAt)
+            lines[#lines + 1] = L.inSession:format(ns.FormatDuration(
+                math.max(0, (latest.endedAt or latest.startedAt) - latest.startedAt)))
+            local names = {}
+            for _, member in pairs(latest.members) do
+                names[#names + 1] = UI.ClassColorText(member.name, member.class)
+            end
+            table.sort(names)
+            if #names > 0 then lines[#lines + 1] = L.participants:format(table.concat(names, ", ")) end
+        end
+    end
+    if group then lines[#lines + 1] = mean and L.deathAverage:format(mean, count) or L.groupUnavailable end
     local member = group and group.members[selected]
     if member then
         lines[#lines + 1] = ""

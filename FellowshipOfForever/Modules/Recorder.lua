@@ -126,6 +126,7 @@ function ns.UpdateRecordings(state)
         end
         if group.owner ~= state.owner or not overlaps(group.roster, state.members) then
             saveGroup(db)
+            ns.Notify(ns.L.groupStopped)
         else
             remember(db, group, state)
             group.endedAt = state.now
