@@ -141,6 +141,13 @@ assert(ns.UI.ClassColorText("Bert", "WARRIOR") == "|cffc79c6eBert|r")
 click("Anna")
 assert(hasText("Statistik aller gemeinsamen Runs"))
 assert(hasText("Anna"))
+assert(hasText(env.date(ns.L.dateTimeFormat, now)))
+local annaButton
+for _, w in ipairs(widgets) do
+    if w.kind == "Button" and w:IsShown() and clean(w.text):match("Anna$") then annaButton = w end
+end
+assert(annaButton and math.abs(annaButton.classR - 0.34) < 0.001
+    and math.abs(annaButton.classG - 0.34) < 0.001)
 assert(hasText("HPS: 100.0") and hasText("Beobachtete Tode: 15"))
 local note
 for _, w in ipairs(widgets) do if w.kind == "EditBox" and w.limit == 4000 then note = w end end

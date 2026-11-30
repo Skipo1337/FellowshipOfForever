@@ -14,7 +14,7 @@ local function playerLines(guid)
         L.runs:format(#runs),
         ns.FormatRunStatistics(stats),
         ns.FormatTrust(stats),
-        L.seen:format(date(L.dateFormat, player.firstSeen), date(L.dateFormat, player.lastSeen)),
+        L.seen:format(date(L.dateTimeFormat, player.firstSeen), date(L.dateTimeFormat, player.lastSeen)),
         L.shared:format(ns.FormatDuration(total), ns.FormatDuration(openWorld)),
     }
     for _, value in ipairs(values) do lines[#lines + 1] = value end

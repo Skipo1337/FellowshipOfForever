@@ -36,7 +36,7 @@ local function playerDetails(guid, player)
     }
     if stats.total == 0 and total == 0 then lines[#lines + 1] = L.seenOnly end
     append(lines, {
-        L.seen:format(date(L.dateFormat, player.firstSeen), date(L.dateFormat, player.lastSeen)),
+        L.seen:format(date(L.dateTimeFormat, player.firstSeen), date(L.dateTimeFormat, player.lastSeen)),
         L.shared:format(ns.FormatDuration(total), ns.FormatDuration(openWorld)),
         L.runs:format(stats.total),
         ns.FormatRunStatistics(stats),
@@ -158,14 +158,16 @@ local function showSelection(db)
         local names = {}
         for guid, member in pairs(run.members) do
             names[#names + 1] = { key = guid, label = UI.ClassColorText(member.name, member.class),
-                name = member.name }
+                name = member.name, class = member.class }
         end
         table.sort(names, function(a, b) return a.key < b.key end)
         frame.participant.entries = names
         local index = frame.participant.index or 1
         if frame.participant.runID ~= run.id or not names[index] then index = 1 end
         frame.participant.runID, frame.participant.index = run.id, index
-        frame.participant:SetText(names[index] and names[index].label or L.noEntries)
+        local selectedParticipant = names[index]
+        frame.participant:SetClass(selectedParticipant and selectedParticipant.class)
+        frame.participant:SetText(selectedParticipant and selectedParticipant.name or L.noEntries)
     end
     for i, control in ipairs(frame.tags) do
         control:SetShown(player ~= nil and player ~= false)
@@ -260,8 +262,9 @@ function ns.RefreshOverview()
         row:SetShown(entry ~= nil)
         if entry then
             row.key = entry.key
+            row:SetClass(entry.class)
             row:SetText((entry.key == selected and "|cffffd18a› " or "")
-                .. UI.ClassColorText(entry.label, entry.class) .. (entry.key == selected and "|r" or ""))
+                .. entry.label .. (entry.key == selected and "|r" or ""))
         end
     end
     frame.filterPanel:SetShown(tab == "players")
@@ -494,7 +497,9 @@ buildFrame = function()
     frame.participant = UI.Button(frame, 540, 524, 245, L.noEntries, function(control)
         if #control.entries == 0 then return end
         control.index = control.index % #control.entries + 1
-        control:SetText(control.entries[control.index].label)
+        local entry = control.entries[control.index]
+        control:SetClass(entry.class)
+        control:SetText(entry.name)
     end)
     frame.openParticipant = UI.Button(frame, 800, 524, 239, L.openProfile, function()
         local entry = frame.participant.entries[frame.participant.index]

@@ -39,6 +39,7 @@ end
 
 function UI.Button(parent, x, y, width, caption, click)
     local widget = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    widget.classR, widget.classG, widget.classB = 0.075, 0.085, 0.095
     widget:SetSize(width, 25)
     widget:SetPoint("TOPLEFT", x, -y)
     widget:SetBackdrop({
@@ -56,12 +57,22 @@ function UI.Button(parent, x, y, width, caption, click)
     end
     widget.GetText = function() return label:GetText() end
     widget:SetText(caption or "")
+    function widget:SetClass(class)
+        local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+        if color then
+            self.classR, self.classG, self.classB = color.r * 0.34, color.g * 0.34, color.b * 0.34
+        else
+            self.classR, self.classG, self.classB = 0.075, 0.085, 0.095
+        end
+        self:SetBackdropColor(self.classR, self.classG, self.classB, 0.98)
+    end
     widget:SetScript("OnEnter", function()
-        widget:SetBackdropColor(0.13, 0.12, 0.10, 1)
+        widget:SetBackdropColor(math.min(widget.classR * 1.35 + 0.04, 1),
+            math.min(widget.classG * 1.35 + 0.04, 1), math.min(widget.classB * 1.35 + 0.04, 1), 1)
         widget:SetBackdropBorderColor(0.72, 0.52, 0.22, 1)
     end)
     widget:SetScript("OnLeave", function()
-        widget:SetBackdropColor(0.075, 0.085, 0.095, 0.96)
+        widget:SetBackdropColor(widget.classR, widget.classG, widget.classB, 0.98)
         widget:SetBackdropBorderColor(0.32, 0.25, 0.13, 1)
     end)
     widget:SetScript("OnClick", click)
